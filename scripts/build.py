@@ -7,7 +7,7 @@
 - 사용자에게 필요한 필드만 넣는다. API 키·원본 전체 글은 넣지 않는다.
 - 같은 문장이 여러 약에 반복되므로 문장 글은 texts 표에 한 번만 넣고 번호로 가리킨다.
 - 규칙에 안 걸린 문장(severity=None)은 사람이 분류한 docs/manual_labels.csv의 '분류' 칸을 쓴다.
-    금지 → forbid / 상의 → consult / 무관 → unrelated / 빈칸 → unknown ("확인 필요")
+    금지 → forbid / 위험 → risk / 상의 → consult / 무관 → unrelated / 빈칸 → unknown ("확인 필요")
   AI 결과는 쓰지 않는다.
   - 경고 칸(atpnWarnQesitm) 문장은 무관이 될 수 없다: 사람 분류가 무관이어도 상의로 올린다.
 """
@@ -22,7 +22,7 @@ from common import CONDITIONS_PATH, DISEASES_PATH, ROOT, load_drugs, load_json
 PAGE_DIR = ROOT / "data" / "cache" / "pages"
 MATCHES = ROOT / "data" / "cache" / "matches.json"
 MANUAL = ROOT / "docs" / "manual_labels.csv"
-LABEL_TO_SV = {"금지": "forbid", "상의": "consult", "무관": "unrelated"}
+LABEL_TO_SV = {"금지": "forbid", "위험": "risk", "상의": "consult", "무관": "unrelated"}
 OUT = ROOT / "site" / "data.json"
 NUM_OF_ROWS = 100
 NEDRUG_URL = "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={itemSeq}"
@@ -64,7 +64,7 @@ def check_collection() -> int:
 
 
 def load_manual_labels() -> dict[str, str]:
-    """문장 → severity. 분류가 빈 행은 넣지 않는다. 금지/상의/무관 밖의 값이 있으면 멈춘다."""
+    """문장 → severity. 분류가 빈 행은 넣지 않는다. 금지/위험/상의/무관 밖의 값이 있으면 멈춘다."""
     if not MANUAL.exists():
         print(f"  {MANUAL.relative_to(ROOT)} 없음: 규칙 미분류 문장은 모두 '확인 필요'")
         return {}
@@ -79,7 +79,7 @@ def load_manual_labels() -> dict[str, str]:
                 continue
             out[row["문장"]] = LABEL_TO_SV[label]
     if bad:
-        fail(f"manual_labels.csv 분류 칸에 금지/상의/무관 밖의 값: {', '.join(bad)}")
+        fail(f"manual_labels.csv 분류 칸에 금지/위험/상의/무관 밖의 값: {', '.join(bad)}")
     return out
 
 

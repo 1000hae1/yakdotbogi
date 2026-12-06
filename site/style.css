@@ -9,6 +9,8 @@
   --red-bg: #fef3f2;
   --orange: #b54708;
   --orange-bg: #fffaeb;
+  --risk: #c4320a;      /* 금지(빨강)와 상의(주황) 사이 */
+  --risk-bg: #fff4ed;
   --gray: #59636e;
   --gray-bg: #f2f4f7;
   --violet: #5b3fb0;
@@ -133,6 +135,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 .sent { margin-top: .8rem; padding: .7rem .8rem; border-radius: 8px; border: 1px solid var(--line); }
 .sent.sv-forbid, .sent.sv-forbid_or_consult { background: var(--red-bg); border: 2px solid var(--red); }
+.sent.sv-risk { background: var(--risk-bg); border: 2px solid var(--risk); border-style: dashed; }
 .sent.sv-consult { background: var(--orange-bg); border-color: #f5c46b; }
 .sent.sv-unknown, .sent.sv-unrelated { background: var(--gray-bg); }
 
@@ -142,6 +145,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   font-size: .8rem; font-weight: 700; color: #fff; background: var(--gray);
 }
 .tag-forbid, .tag-forbid_or_consult { background: var(--red); }
+.tag-risk { background: var(--risk); }
 .tag-consult { background: var(--orange); }
 .tag-unknown { background: var(--gray); }
 .tag-unrelated { background: #fff; color: var(--gray); border: 1px solid var(--gray); }
