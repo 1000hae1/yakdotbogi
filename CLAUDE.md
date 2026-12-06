@@ -21,15 +21,20 @@ yakdotbogi/
 │   ├── diseases.json     # 희귀질환 목록 (diseases.py 결과)
 │   └── aliases.json      # 검수 승인된 질환명 철자 변형
 ├── docs/
-│   └── alias_review.md   # alias 후보 검수 기록 (승인/거절 + 이유)
+│   ├── alias_review.md   # alias 후보 검수 기록 (승인/거절 + 이유)
+│   ├── data_issues.md    # 공공데이터 원본 문제와 처리 방법
+│   └── ai_eval.md        # AI 분류 채점 기준 (ai_eval_blind.csv, ai_eval_pred.csv)
 ├── scripts/          # 내 PC에서만 실행
 │   ├── collect.py    # e약은요 전체 수집 → SQLite
 │   ├── diseases.py   # 희귀질환 목록 → diseases.json
 │   ├── common.py     # 공통 함수 (문장 분리, 질환명 형태 등)
 │   ├── alias_candidates.py  # 질환명과 비슷한 설명서 표현 → 검수용 후보 (자동 추가 안 함)
 │   ├── match.py      # 문장 분리 + 질환명/상태 매칭 + 금지/상의 분류
+│   ├── ai_classify.py   # Ollama 금지/상의/무관 분류 함수 (think=false)
+│   ├── ai_eval.py    # AI 분류 모델 비교 (표본 50개)
 │   ├── summarize.py  # 템플릿 한 줄 요약 + 규칙에 안 걸린 문장만 Ollama로 금지/상의/무관 분류
 │   └── build.py      # site/data.json 생성
+├── tests/            # python -m unittest discover -s tests
 └── site/             # GitHub Pages로 배포
     ├── index.html
     ├── app.js
@@ -61,6 +66,12 @@ yakdotbogi/
 - ❔ 정보 없음: 경고·주의사항 칸이 둘 다 비어 있는 약. ⚪와 반드시 구분한다
 - 금지/상의 분류는 conditions.json의 severity_rules 규칙 먼저. 규칙에 안 걸린 문장만 AI 분류
 - 걸린 단어는 화면에서 강조 표시
+- 원본에서 잘린 문장(괄호가 열린 채 끝남, docs/data_issues.md)은 truncated: true,
+  severity "forbid_or_consult"로 고정하고 AI 분류 대상에서 뺀다
+  - 화면 문구: "원문이 잘려 있어요. 먹지 말라는 내용일 수도 있어요. 아래 링크에서 전체 설명서를 확인하세요."
+  - 화면 강조는 상의보다 눈에 띄게, 금지와 같은 수준
+  - 이지드럭 링크: https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={itemSeq} (약마다 detail_url)
+- HTML 태그는 실제 태그 이름(p, br, div, span 등)만 지운다. '<' 부등호 뒤 문장을 지우면 안 된다 (tests/)
 
 ## 한 줄 요약 (템플릿, AI 사용 안 함)
 - 2B 모델이 "신장애"를 다른 질환으로 오해하고 요약에서 질환명을 빠뜨려서, 요약은 템플릿으로 만든다

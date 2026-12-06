@@ -14,8 +14,23 @@ ALIASES_PATH = ROOT / "data" / "aliases.json"
 SECTIONS = [("atpn_warn", "경고"), ("atpn", "주의사항")]
 
 
+# 실제 HTML 태그 이름만 지운다. '청소율 < 10mL/min' 같은 부등호는 태그가 아니므로 남긴다.
+# (예전 정규식 <[^>]+> 는 '<' 뒤 문장을 '>'가 나올 때까지 통째로 지울 수 있었다)
+_TAG_NAMES = r"p|br|div|span|b|i|u|em|strong|font|sup|sub|li|ul|ol|table|tbody|thead|tr|td|th|h[1-6]"
+_BLOCK_TAG = re.compile(rf"</?(?:p|br|div|li|tr|h[1-6])\b[^<>]*>", re.IGNORECASE)
+_INLINE_TAG = re.compile(rf"</?(?:{_TAG_NAMES})\b[^<>]*>", re.IGNORECASE)
+
+
 def strip_html(s: str) -> str:
-    return re.sub(r"<[^>]+>", " ", s or "")
+    """블록 태그(p, br, div …)는 줄바꿈으로, 나머지 태그는 공백으로 바꾼다."""
+    s = _BLOCK_TAG.sub("\n", s or "")
+    return _INLINE_TAG.sub(" ", s)
+
+
+def is_truncated(sent: str) -> bool:
+    """괄호가 열린 채 마침표 없이 끝난 문장 = 원본에서 잘린 문장.
+    예: '신부전 환자(크레아티닌 청소율' (공공데이터 원본에서 '< 10mL/min)…' 이후가 빠짐. docs/data_issues.md)"""
+    return sent.count("(") > sent.count(")") and not sent.endswith((".", ")"))
 
 
 def split_sentences(text: str) -> list[str]:

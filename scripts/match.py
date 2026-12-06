@@ -13,16 +13,19 @@
 - 질환명은 띄어쓰기(공백 문자 전체)를 무시하고 찾는다. (중증 근무력증 = 중증근무력증)
 - 철자 차이는 data/aliases.json(사람이 검수한 것)만 쓴다. 검수 기록: docs/alias_review.md
 - 금지/상의는 severity_rules로만 분류. 규칙에 안 걸리면 severity=None (summarize.py에서 AI 분류)
+- 원본에서 잘린 문장(괄호가 열린 채 끝남)은 truncated=true, severity="forbid_or_consult"로 고정하고
+  AI 분류 대상에서 뺀다. 화면은 금지와 같은 수준으로 강조하고 이지드럭 링크를 보여 준다.
 """
 
 import json
 import re
 from collections import Counter, defaultdict
 
-from common import (ALIASES_PATH, CONDITIONS_PATH, DISEASES_PATH, ROOT, SECTIONS,
+from common import (ALIASES_PATH, CONDITIONS_PATH, DISEASES_PATH, ROOT, SECTIONS, is_truncated,
                     load_drugs, load_json, name_forms, split_sentences)
 
 OUT = ROOT / "data" / "cache" / "matches.json"
+NEDRUG_URL = "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={}"
 
 # 질환명 바로 뒤에 붙어도 "그 질환"을 가리키는 말 (조사·환자 등)
 SUFFIX_OK = re.compile(
@@ -162,11 +165,17 @@ def main() -> None:
                                           "start": s, "end": e})
                     c_hits += keep_longest(found)
 
+                truncated = is_truncated(sent)
+                if truncated:
+                    stats["truncated_all"] += 1
                 if not d_hits and not c_hits:
                     continue
                 # 띄어쓰기 무시하고 비교 ("복용하지마십시오"도 잡히게)
                 bare = sent.replace(" ", "")
-                if any(r.replace(" ", "") in bare for r in rules["forbid"]):
+                if truncated:
+                    # 뒤가 잘려 금지인지 상의인지 알 수 없음 → 규칙·AI 대신 고정값
+                    severity = "forbid_or_consult"
+                elif any(r.replace(" ", "") in bare for r in rules["forbid"]):
                     severity = "forbid"
                 elif any(r.replace(" ", "") in bare for r in rules["consult"]):
                     severity = "consult"
@@ -175,12 +184,16 @@ def main() -> None:
                 stats[f"severity_{severity}"] += 1
                 for h in d_hits:
                     stats[f"disease_{h['match_type']}"] += 1
-                hit_sents.append({"section": sec_label, "text": sent, "severity": severity,
-                                  "severity_by": "rule" if severity else None,
-                                  "disease_hits": d_hits, "condition_hits": c_hits})
+                sent_rec = {"section": sec_label, "text": sent, "severity": severity,
+                            "severity_by": ("truncated" if truncated else "rule") if severity else None,
+                            "disease_hits": d_hits, "condition_hits": c_hits}
+                if truncated:
+                    sent_rec["truncated"] = True
+                hit_sents.append(sent_rec)
 
         results.append({"item_seq": drug["item_seq"], "item_name": drug["item_name"],
                         "entp_name": drug["entp_name"], "has_info": has_info,
+                        "detail_url": NEDRUG_URL.format(drug["item_seq"]),
                         "sentences": hit_sents})
 
     OUT.write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
