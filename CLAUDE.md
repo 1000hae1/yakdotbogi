@@ -17,10 +17,16 @@ yakdotbogi/
 ├── data/
 │   ├── raw/          # 희귀질환 대상질환 목록 원본
 │   ├── cache/        # API 수집 결과 (커밋 안 함)
-│   └── conditions.json   # 몸 상태 9개 + 표현 사전
+│   ├── conditions.json   # 몸 상태 9개 + 표현 사전
+│   ├── diseases.json     # 희귀질환 목록 (diseases.py 결과)
+│   └── aliases.json      # 검수 승인된 질환명 철자 변형
+├── docs/
+│   └── alias_review.md   # alias 후보 검수 기록 (승인/거절 + 이유)
 ├── scripts/          # 내 PC에서만 실행
 │   ├── collect.py    # e약은요 전체 수집 → SQLite
 │   ├── diseases.py   # 희귀질환 목록 → diseases.json
+│   ├── common.py     # 공통 함수 (문장 분리, 질환명 형태 등)
+│   ├── alias_candidates.py  # 질환명과 비슷한 설명서 표현 → 검수용 후보 (자동 추가 안 함)
 │   ├── match.py      # 문장 분리 + 질환명/상태 매칭 + 금지/상의 분류
 │   ├── summarize.py  # 템플릿 한 줄 요약 + 규칙에 안 걸린 문장만 Ollama로 금지/상의/무관 분류
 │   └── build.py      # site/data.json 생성
@@ -41,8 +47,14 @@ yakdotbogi/
 
 ## 매칭 규칙
 - 경고·주의사항 칸만 문장 단위로 나눠서 검사
-- 🔴 선택한 질환명(국문)이 문장에 있음
+- 🔴 선택한 질환명(국문)이 문장에 있음 (띄어쓰기 무시)
+- 질환명은 자동으로 빼지 않고 match_type으로 걸린 방식을 표시한다 (놓친 경고가 더 위험)
+  - exact → 🔴 / contains(더 긴 단어 안) → 🟠 "관련 표현이 있어요"
+  - treatment("OO 치료제") → 🟠 "이 질환 치료제와 관련된 주의예요"
+  - excluded("(OO 제외)") → 🟠 "설명서에 언급이 있어요. 원문을 확인하세요"
+- 철자 변형은 data/aliases.json(사람이 검수한 것)만 사용. 후보를 자동으로 추가하지 않는다
 - 🟠 체크한 상태의 terms 중 하나가 있고 exclude에 걸리지 않음
+  (자동 제외는 exclude처럼 뜻이 완전히 다른 경우만. 예: 키 '신장')
 - ⚪ 언급 없음 (경고·주의사항 원문은 있지만 걸린 문장이 없음)
 - ❔ 정보 없음: 경고·주의사항 칸이 둘 다 비어 있는 약. ⚪와 반드시 구분한다
 - 금지/상의 분류는 conditions.json의 severity_rules 규칙 먼저. 규칙에 안 걸린 문장만 AI 분류
@@ -92,3 +104,4 @@ yakdotbogi/
 ## 진행 방식
 한 단계 끝날 때마다 멈추고 결과를 보여 준 뒤 확인받기:
 collect → diseases → match → summarize → build → 화면
+(alias 후보는 alias_candidates.py → 사람 검수 → aliases.json → match 다시 실행)

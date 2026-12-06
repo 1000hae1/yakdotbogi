@@ -1,0 +1,79 @@
+{
+ "_note": "사람이 검수한 철자·띄어쓰기 변형만 넣는다. 후보: scripts/alias_candidates.py → data/cache/alias_candidates.json. 검수 기록: docs/alias_review.md. term은 띄어쓰기 무시하고 찾고, diseases는 질환명(띄어쓰기 제외)에 target이 들어간 질환 전부. match_type이 있으면 exact 대신 그 값으로 표시.",
+ "aliases": [
+  {
+   "term": "전신홍반루프스",
+   "target": "전신홍반루푸스",
+   "diseases": [
+    "m0561",
+    "m0564",
+    "m0565",
+    "m0566",
+    "m0567",
+    "m0568",
+    "m0569",
+    "m0570",
+    "m0571"
+   ],
+   "reason": "'루프스'는 '루푸스'의 다른 표기"
+  },
+  {
+   "term": "폐쇄혈전혈관염",
+   "target": "폐색혈전혈관염",
+   "diseases": [
+    "m0517"
+   ],
+   "reason": "폐쇄=폐색, 같은 질환(버거병)"
+  },
+  {
+   "term": "혈수판감소증",
+   "target": "혈소판감소증",
+   "diseases": [
+    "m0082",
+    "m1017"
+   ],
+   "reason": "설명서 오타"
+  },
+  {
+   "term": "지중해빈혈증",
+   "target": "지중해빈혈",
+   "diseases": [
+    "m0014",
+    "m0015",
+    "m0016",
+    "m0017",
+    "m0018",
+    "m0020",
+    "m0021"
+   ],
+   "reason": "'-증'만 붙은 같은 질환명"
+  },
+  {
+   "term": "유당분해효소 결핍",
+   "target": "젖당분해효소결핍",
+   "diseases": [
+    "m0255"
+   ],
+   "reason": "유당=젖당, 같은 말"
+  },
+  {
+   "term": "루푸스",
+   "target": "루푸스",
+   "diseases": [
+    "m0561",
+    "m0562",
+    "m0564",
+    "m0565",
+    "m0566",
+    "m0567",
+    "m0568",
+    "m0569",
+    "m0570",
+    "m0571",
+    "m0955"
+   ],
+   "match_type": "contains",
+   "reason": "질환명 일부만 나온 표현이라 🔴 대신 🟠(contains)로만 표시"
+  }
+ ]
+}
