@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 외부 리소스 금지: 모든 파일은 저장소 안에서만 불러온다 -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>약돋보기</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>약돋보기</h1>
+    <p class="lead">산정특례 질환과 몸 상태를 고르면, 일반의약품 설명서에서 주의할 문장을 원문 그대로 찾아 밑줄을 쳐 드려요.</p>
+  </header>
+
+  <main>
+    <section class="step" aria-labelledby="h-disease">
+      <h2 id="h-disease"><span class="num">1</span> 산정특례 질환 선택</h2>
+      <p class="hint">질환명, 산정특례 기호(V코드), 상병코드(KCD)로 찾을 수 있어요. 여러 개 고를 수 있어요.
+        <span class="badge-source" id="source-label"></span></p>
+      <div class="combo">
+        <input id="disease-input" type="text" autocomplete="off" spellcheck="false"
+               role="combobox" aria-expanded="false" aria-controls="disease-list" aria-autocomplete="list"
+               placeholder="예: 베체트병, V139, M35.2" disabled>
+        <ul id="disease-list" role="listbox" hidden></ul>
+      </div>
+      <p id="disease-more" class="hint small" hidden></p>
+      <ul id="disease-chips" class="chips" aria-label="선택한 질환"></ul>
+    </section>
+
+    <section class="step" aria-labelledby="h-cond">
+      <h2 id="h-cond"><span class="num">2</span> 몸 상태 체크</h2>
+      <div id="cond-box" class="conds"></div>
+    </section>
+
+    <section class="step" aria-labelledby="h-search">
+      <h2 id="h-search"><span class="num">3</span> 약 찾기</h2>
+      <div class="search-row">
+        <input id="drug-input" type="search" autocomplete="off" spellcheck="false"
+               placeholder="약 이름 (예: 타이레놀)" aria-label="약 이름" disabled>
+        <button id="btn-search" type="button" disabled>검색</button>
+        <button id="btn-all" type="button" class="secondary" disabled>주의할 약 전체 보기</button>
+      </div>
+    </section>
+
+    <section aria-live="polite" aria-labelledby="h-result">
+      <h2 id="h-result" class="visually-hidden">결과</h2>
+      <p id="status" class="status">데이터를 불러오는 중이에요…</p>
+      <div id="legend" class="legend" hidden>
+        <span><b class="lv lv-red">🔴</b> 고른 질환명이 그대로 나옴</span>
+        <span><b class="lv lv-orange">🟠</b> 관련 표현이나 몸 상태가 나옴</span>
+        <span><b class="lv lv-white">⚪</b> 설명서에 언급 없음</span>
+        <span><b class="lv lv-none">❔</b> 주의사항 정보 없음</span>
+        <span><b class="tag tag-forbid_or_consult">원문 잘림</b> 금지일 수 있어요</span>
+      </div>
+      <div id="results"></div>
+      <button id="btn-more" type="button" class="secondary more" hidden>더 보기</button>
+    </section>
+  </main>
+
+  <footer class="disclaimer" role="contentinfo">
+    이 서비스는 의료 판단을 대신하지 않습니다. 복용 전 의사·약사와 상담하세요.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

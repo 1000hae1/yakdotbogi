@@ -33,7 +33,7 @@ yakdotbogi/
 │   ├── ai_classify.py   # Ollama 금지/상의/무관 분류 함수 (think=false)
 │   ├── ai_eval.py    # AI 분류 모델 비교 (표본 50개)
 │   ├── summarize.py  # 템플릿 한 줄 요약 + 규칙에 안 걸린 문장만 Ollama로 금지/상의/무관 분류
-│   └── build.py      # site/data.json 생성
+│   └── build.py      # site/data.json 생성 (빠진 페이지가 있으면 만들지 않고 멈춤)
 ├── tests/            # python -m unittest discover -s tests
 └── site/             # GitHub Pages로 배포
     ├── index.html
@@ -71,6 +71,9 @@ yakdotbogi/
   - 화면 문구: "원문이 잘려 있어요. 먹지 말라는 내용일 수도 있어요. 아래 링크에서 전체 설명서를 확인하세요."
   - 화면 강조는 상의보다 눈에 띄게, 금지와 같은 수준
   - 이지드럭 링크: https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={itemSeq} (약마다 detail_url)
+- 고른 질환이 "(OO 제외)" 문맥으로만 걸린 문장은 화면에서 금지/상의 문구 대신
+  "설명서에 언급이 있어요. 원문을 확인하세요"로 보여 준다 (금지 문장이 거꾸로 읽히지 않게)
+- AI 분류 전 문장(severity unknown)은 "설명서에 언급이 있어요. 원문을 확인하세요" (사람 검수 후 교체)
 - HTML 태그는 실제 태그 이름(p, br, div, span 등)만 지운다. '<' 부등호 뒤 문장을 지우면 안 된다 (tests/)
 
 ## 한 줄 요약 (템플릿, AI 사용 안 함)
