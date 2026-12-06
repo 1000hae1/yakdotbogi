@@ -209,7 +209,7 @@ function renderChips() {
 
 // ---- 3. 검색과 평가 ----
 function evaluate(drug) {
-  if (!drug.info) return { drug, level: "none", sents: [], top: 9 };
+  if (!drug.info) return { drug, level: "none", sents: [], top: 9, topSv: null };
   const sents = [];
   for (const s of drug.s) {
     const dh = s.d.filter((h) => selDiseases.has(h[0]));
@@ -217,13 +217,17 @@ function evaluate(drug) {
     if (!dh.length && !ch.length) continue;
     const red = dh.some((h) => h[1] === "exact");
     const excludedOnly = !ch.length && dh.every((h) => h[1] === "excluded");
-    sents.push({ s, dh, ch, level: red ? "red" : "orange", rank: excludedOnly ? SV_RANK.unknown : SV_RANK[s.sv] });
+    const sv = excludedOnly ? "unknown" : s.sv;
+    sents.push({ s, dh, ch, sv, level: red ? "red" : "orange", rank: SV_RANK[sv] });
   }
-  if (!sents.length) return { drug, level: "white", sents, top: 9 };
+  if (!sents.length) return { drug, level: "white", sents, top: 9, topSv: null };
   sents.sort((a, b) => LV_RANK[a.level] - LV_RANK[b.level] || a.rank - b.rank);
   const level = sents.some((x) => x.level === "red") ? "red" : "orange";
   const top = Math.min(...sents.map((x) => x.rank));
-  return { drug, level, sents, top };
+  // 요약 줄 개수용: 이 약에서 가장 강한 분류 (금지와 원문 잘림이 같이 있으면 금지)
+  const svs = new Set(sents.map((x) => x.sv));
+  const topSv = ["forbid", "forbid_or_consult", "risk", "consult", "unknown", "unrelated"].find((v) => svs.has(v));
+  return { drug, level, sents, top, topSv };
 }
 
 function runSearch(allMode) {
@@ -253,8 +257,15 @@ function runSearch(allMode) {
   $("legend").hidden = false;
   const cnt = { red: 0, orange: 0, white: 0, none: 0 };
   pool.forEach((r) => cnt[r.level]++);
+  const sv = {};
+  pool.forEach((r) => { if (r.topSv) sv[r.topSv] = (sv[r.topSv] || 0) + 1; });
+  // 약마다 가장 강한 문장 하나로 센다 (금지 > 원문 잘림 > 위험 > 상의)
+  const bySv = [`금지 ${sv.forbid || 0}`]
+    .concat(sv.forbid_or_consult ? [`원문 잘림 ${sv.forbid_or_consult}`] : [])
+    .concat([`위험 ${sv.risk || 0}`, `상의 ${sv.consult || 0}`]);
   status.textContent = pool.length
     ? `${pool.length}개 약 · 🔴 ${cnt.red} · 🟠 ${cnt.orange}` + (allMode ? "" : ` · ⚪ ${cnt.white} · ❔ ${cnt.none}`)
+      + (cnt.red + cnt.orange ? ` | 가장 강한 문장 기준: ${bySv.join(" · ")}` : "")
     : allMode ? "고른 질환·상태가 설명서에 나오는 약을 찾지 못했어요." : "그 이름의 약을 찾지 못했어요.";
   renderMore();
 }

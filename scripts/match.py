@@ -93,6 +93,18 @@ def find_all_nospace(sent: str, term_bare: str):
         yield idx[bs], idx[be - 1] + 1
 
 
+def term_variants(terms: list[str]) -> list[str]:
+    """상태 표현 + 띄어 쓴 표현의 붙여 쓴 형태 ('신장 장애' → '신장장애'도 찾는다).
+    문장의 띄어쓰기를 통째로 지우지는 않는다: '간질 환자'가 '간질환자'가 되어
+    간 질환으로 잘못 걸리고 경련(간질)은 exclude '간질환'에 걸려 빠지기 때문."""
+    out = []
+    for t in terms:
+        for v in (t, t.replace(" ", "")):
+            if v not in out:
+                out.append(v)
+    return out
+
+
 def find_all(text: str, term: str):
     i = text.find(term)
     while i != -1:
@@ -156,7 +168,7 @@ def main() -> None:
                 for c in conds["conditions"]:
                     ex_spans = [sp for x in c["exclude"] for sp in find_all(sent, x)]
                     found = []
-                    for t in c["terms"]:
+                    for t in term_variants(c["terms"]):
                         for s, e in find_all(sent, t):
                             if any(s < xe and xs < e for xs, xe in ex_spans):
                                 stats["cond_auto_excluded"] += 1
