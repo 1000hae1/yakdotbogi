@@ -33,5 +33,31 @@ class StripHtmlTest(unittest.TestCase):
         ])
 
 
+class SplitSentencesTest(unittest.TestCase):
+    def test_period_between_words_is_not_a_sentence_end(self):
+        # '발열.' 뒤에서 자르면 '상의하십시오'가 떨어져 나가 규칙에 안 걸린다 (14개 약)
+        t = ("이 약을 복용하기 전에 만성 기침, 발열.발진이나 지속적인 두통이 동반되는 기침이 있는 사람은 "
+             "의사 또는 약사와 상의하십시오.")
+        self.assertEqual(split_sentences(t), [t])
+
+    def test_other_word_periods(self):
+        for t in ["만 7세 이하의 영.유아에게는 투여하지 않습니다.",
+                  "어린이는 보호자의 지도.감독하에 복용하십시오."]:
+            self.assertEqual(split_sentences(t), [t])
+
+    def test_splits_at_sentence_ends_without_space(self):
+        t = "투석 환자는 이 약을 복용하지 마십시오.이 약을 복용하기 전에 임부는 상의하십시오. 간손상을 일으킬 수 있습니다.사용잔액은 버리십시오."
+        self.assertEqual(split_sentences(t), [
+            "투석 환자는 이 약을 복용하지 마십시오.",
+            "이 약을 복용하기 전에 임부는 상의하십시오.",
+            "간손상을 일으킬 수 있습니다.",
+            "사용잔액은 버리십시오.",
+        ])
+
+    def test_no_split_before_closing_paren(self):
+        t = "기침(의사와 상의할 것.), 알레르기 체질은 상의하십시오."
+        self.assertEqual(split_sentences(t), [t])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -33,11 +33,18 @@ def is_truncated(sent: str) -> bool:
     return sent.count("(") > sent.count(")") and not sent.endswith((".", ")"))
 
 
+# 문장 끝 꼴(…다. …시오. …요. …것. …니.) 뒤의 마침표에서만 자른다.
+# '발열.발진이나 … 상의하십시오.', '영.유아', '심장.순환기계', '지도.감독'처럼 낱말 사이에
+# 찍힌 마침표에서 자르면 뒤의 '상의하십시오'가 떨어져 나가 경고를 놓친다.
+# '상의할 것.)'처럼 바로 뒤에 닫는 괄호가 오면 자르지 않는다.
+_SENT_END = re.compile(r"(?<=[다오요것니음함임됨]\.)(?![)\]])\s*(?=\S)")
+
+
 def split_sentences(text: str) -> list[str]:
-    """줄바꿈과 '한글 + 마침표' 뒤에서 자른다. (0.5 같은 숫자 마침표는 자르지 않음)"""
+    """줄바꿈과 문장 끝 꼴 마침표 뒤에서 자른다. (0.5 같은 숫자 마침표는 자르지 않음)"""
     out = []
     for line in strip_html(text).split("\n"):
-        for s in re.split(r"(?<=[가-힣]\.)\s*(?=\S)", line):
+        for s in _SENT_END.split(line):
             s = re.sub(r"\s+", " ", s).strip()
             if s:
                 out.append(s)

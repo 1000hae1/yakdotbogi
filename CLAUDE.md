@@ -6,7 +6,8 @@
 ## 실행 환경
 - 맥(애플 실리콘), conda 환경 `yakdotbogi` (Python 3.11)
 - `python3`는 시스템 3.9를 가리키므로 쓰지 말 것. 반드시 `python`, `python -m pip` 사용
-- 로컬 AI: Ollama, 모델 `qwen3.5:2b` (http://localhost:11434), 호출 시 `"think": false`
+- 로컬 AI: Ollama, 모델 `qwen3.5:4b` (http://localhost:11434), 호출 시 `"think": false`
+  (2b는 분류 정확도가 낮아 쓰지 않음. docs/ai_eval.md, docs/ai_test.md)
 
 ## 구조: 서버 없는 정적 사이트
 ```
@@ -23,7 +24,9 @@ yakdotbogi/
 ├── docs/
 │   ├── alias_review.md   # alias 후보 검수 기록 (승인/거절 + 이유)
 │   ├── data_issues.md    # 공공데이터 원본 문제와 처리 방법
-│   └── ai_eval.md        # AI 분류 채점 기준 (ai_eval_blind.csv, ai_eval_pred.csv)
+│   ├── ai_eval.md        # AI 분류 채점 기준과 결과 (ai_eval_blind.csv, ai_eval_pred.csv)
+│   ├── ai_test.md        # AI 쉬운 말 요약 테스트 기록 (요약을 템플릿으로 바꾼 근거)
+│   └── manual_labels.csv # 규칙에 안 걸린 문장의 사람 분류 (서비스에 쓰는 값)
 ├── scripts/          # 내 PC에서만 실행
 │   ├── collect.py    # e약은요 전체 수집 → SQLite
 │   ├── diseases.py   # 희귀질환 목록 → diseases.json
@@ -32,7 +35,7 @@ yakdotbogi/
 │   ├── match.py      # 문장 분리 + 질환명/상태 매칭 + 금지/상의 분류
 │   ├── ai_classify.py   # Ollama 금지/상의/무관 분류 함수 (think=false)
 │   ├── ai_eval.py    # AI 분류 모델 비교 (표본 50개)
-│   ├── summarize.py  # 템플릿 한 줄 요약 + 규칙에 안 걸린 문장만 Ollama로 금지/상의/무관 분류
+│   ├── summarize.py  # 새로 생긴 규칙 미분류 문장을 4b로 1차 분류 → 사람 확인용 후보 (서비스에 직접 안 씀)
 │   └── build.py      # site/data.json 생성 (빠진 페이지가 있으면 만들지 않고 멈춤)
 ├── tests/            # python -m unittest discover -s tests
 └── site/             # GitHub Pages로 배포
@@ -64,7 +67,8 @@ yakdotbogi/
   (자동 제외는 exclude처럼 뜻이 완전히 다른 경우만. 예: 키 '신장')
 - ⚪ 언급 없음 (경고·주의사항 원문은 있지만 걸린 문장이 없음)
 - ❔ 정보 없음: 경고·주의사항 칸이 둘 다 비어 있는 약. ⚪와 반드시 구분한다
-- 금지/상의 분류는 conditions.json의 severity_rules 규칙 먼저. 규칙에 안 걸린 문장만 AI 분류
+- 금지/상의 분류는 conditions.json의 severity_rules 규칙 먼저. 규칙에 안 걸린 문장은 사람이 분류한
+  docs/manual_labels.csv 값을 쓴다 (AI 결과를 서비스에 직접 쓰지 않음)
 - 걸린 단어는 화면에서 강조 표시
 - 원본에서 잘린 문장(괄호가 열린 채 끝남, docs/data_issues.md)은 truncated: true,
   severity "forbid_or_consult"로 고정하고 AI 분류 대상에서 뺀다
@@ -73,7 +77,7 @@ yakdotbogi/
   - 이지드럭 링크: https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={itemSeq} (약마다 detail_url)
 - 고른 질환이 "(OO 제외)" 문맥으로만 걸린 문장은 화면에서 금지/상의 문구 대신
   "설명서에 언급이 있어요. 원문을 확인하세요"로 보여 준다 (금지 문장이 거꾸로 읽히지 않게)
-- AI 분류 전 문장(severity unknown)은 "설명서에 언급이 있어요. 원문을 확인하세요" (사람 검수 후 교체)
+- 사람 분류 전 문장(severity unknown)은 "설명서에 언급이 있어요. 원문을 확인하세요" (분류 후 교체)
 - HTML 태그는 실제 태그 이름(p, br, div, span 등)만 지운다. '<' 부등호 뒤 문장을 지우면 안 된다 (tests/)
 
 ## 한 줄 요약 (템플릿, AI 사용 안 함)
@@ -86,12 +90,17 @@ yakdotbogi/
 - 한 문장에 여러 개가 걸리면 이름을 쉼표로 이어 한 줄로 만든다. 🔴(질환명)를 앞에 둔다
 - 화면에서 요약 옆에 "자동 요약 · 원문을 꼭 확인하세요" 표시
 
-## AI 사용 규칙
-- AI는 severity_rules에 안 걸린 걸린-문장의 "금지/상의/무관" 분류만 한다. 요약·문장 생성은 하지 않는다
-- 분류는 scripts/summarize.py에서 미리 해서 data.json에 넣는다. 웹에서는 AI를 호출하지 않는다
+## 분류 순서와 AI 사용 규칙
+1. severity_rules(규칙)로 금지/상의
+2. 규칙에 안 걸린 문장은 **사람이 분류한 값**(docs/manual_labels.csv)을 서비스에 쓴다
+   - 2026-12-06 기준 서로 다른 문장 114개 (약 개수 많은 순). 분류가 끝나면 build.py에 반영
+3. AI(qwen3.5:4b)는 **새 문장이 생겼을 때 1차 분류하는 보조**로만 쓴다
+   - 데이터를 다시 수집해 manual_labels.csv에 없는 문장이 생기면 summarize.py가 4b로 1차 분류해
+     후보로 내놓고, 사람이 확인한 뒤에만 manual_labels.csv에 넣는다. AI 결과를 그대로 서비스에 쓰지 않는다
+   - 근거: 50문장 채점에서 4b 전체 정확도 60%, 금지 문장을 금지로 맞힌 비율 87% (2b는 40%, 35%). docs/ai_eval.md
+- AI는 요약·문장 생성을 하지 않는다 (docs/ai_test.md). 웹에서는 AI를 호출하지 않는다
 - Ollama 호출은 `"think": false`, 출력은 JSON 형식으로 강제
-- 파싱 실패 시 1회 재시도, 그래도 실패하면 "분류 실패"로 두고 원문만 보여 준다
-- AI가 분류한 문장은 화면에 "AI 분류" 표시 (규칙으로 분류한 문장과 구분)
+- 파싱 실패 시 1회 재시도, 그래도 실패하면 "분류 실패"로 두고 사람이 분류
 
 ## 화면 (index.html 한 장)
 1. 산정특례 질환 선택: V코드/질환명/KCD코드 자동완성, 여러 개 선택 가능

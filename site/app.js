@@ -38,6 +38,8 @@ let current = []; // 지금 보여 줄 결과 (평가 끝난 약 목록)
 let shown = 0;
 
 const $ = (id) => document.getElementById(id);
+// 화면용 질환명: 끝의 상병코드 괄호 "(J99.1*)", "(N08.5*, N16.4*)"를 뺀다 (data.json에는 그대로 둠)
+const shortName = (name) => name.replace(/\s*\([A-Z][0-9][^)]*\)\s*$/, "");
 const norm = (s) => s.replace(/\s+/g, "").toLowerCase();
 
 function el(tag, attrs = {}, ...children) {
@@ -66,6 +68,7 @@ function init(data) {
   DATA = data;
   for (const d of data.diseases) {
     d._key = norm(d.name);
+    d.label = shortName(d.name);
     diseaseById.set(d.id, d);
   }
   for (const c of data.conditions) condById.set(c.id, c);
@@ -152,7 +155,7 @@ function setupDiseaseCombo() {
     items.forEach((d, i) => {
       const meta = [d.v.join(", "), d.kcd.join(", ") || "상병코드 없음", d.type].join(" · ");
       const li = el("li", { id: "dopt-" + i, role: "option", "aria-selected": "false" },
-        el("span", { class: "opt-name", text: d.name }), el("span", { class: "opt-meta", text: meta }));
+        el("span", { class: "opt-name", text: d.label }), el("span", { class: "opt-meta", text: meta }));
       li.addEventListener("mousedown", (e) => {
         e.preventDefault();
         pick(d);
@@ -191,12 +194,12 @@ function renderChips() {
   const ul = $("disease-chips");
   ul.replaceChildren();
   for (const d of selDiseases.values()) {
-    const btn = el("button", { type: "button", class: "chip-x", "aria-label": d.name + " 빼기", text: "×" });
+    const btn = el("button", { type: "button", class: "chip-x", "aria-label": d.label + " 빼기", text: "×" });
     btn.addEventListener("click", () => {
       selDiseases.delete(d.id);
       renderChips();
     });
-    ul.append(el("li", { class: "chip" }, el("span", { text: `${d.name} (${d.v.join(", ")})` }), btn));
+    ul.append(el("li", { class: "chip" }, el("span", { text: `${d.label} (${d.v.join(", ")})` }), btn));
   }
 }
 
@@ -292,8 +295,8 @@ function sentenceBlock(x) {
   // 이름: 🔴(질환명 그대로) 먼저, 그다음 관련 질환·상태
   const names = [];
   const add = (n) => { if (!names.includes(n)) names.push(n); };
-  dh.filter((h) => h[1] === "exact").forEach((h) => add(diseaseById.get(h[0]).name));
-  dh.filter((h) => h[1] !== "exact").forEach((h) => add(diseaseById.get(h[0]).name));
+  dh.filter((h) => h[1] === "exact").forEach((h) => add(diseaseById.get(h[0]).label));
+  dh.filter((h) => h[1] !== "exact").forEach((h) => add(diseaseById.get(h[0]).label));
   ch.forEach((h) => add(condById.get(h[0]).label));
 
   const icon = level === "red" ? "🔴" : "🟠";
@@ -311,7 +314,7 @@ function sentenceBlock(x) {
   const notes = [];
   for (const h of dh) {
     if (h[1] === "exact" || excludedOnly) continue; // 제외 문맥만이면 요약에 이미 같은 문구
-    const n = `${diseaseById.get(h[0]).name}: ${h[4] || MSG.match[h[1]]}`;
+    const n = `${diseaseById.get(h[0]).label}: ${h[4] || MSG.match[h[1]]}`;
     if (!notes.includes(n)) notes.push(n);
   }
   if (notes.length) block.append(el("ul", { class: "notes" }, ...notes.map((n) => el("li", { text: n }))));
@@ -327,7 +330,7 @@ function questionCard(drug) {
   const cs = [...selConds].map((id) => condById.get(id).label);
   let who;
   if (ds.length) {
-    who = `저는 ${ds.map((d) => `${d.name} (산정특례 ${d.v.join(", ")})`).join(", ")} 환자입니다.`;
+    who = `저는 ${ds.map((d) => `${d.label} (산정특례 ${d.v.join(", ")})`).join(", ")} 환자입니다.`;
     if (cs.length) who += ` ${cs.join(", ")}도 있습니다.`;
   } else {
     who = `저는 ${cs.join(", ")}이(가) 있습니다.`;
