@@ -40,10 +40,21 @@ def is_truncated(sent: str) -> bool:
 _SENT_END = re.compile(r"(?<=[다오요것니음함임됨]\.)(?![)\]])\s*(?=\S)")
 
 
+# 줄바꿈 하나가 문장 중간에 들어간 원본이 있다: '…유전적인 문제가 있는 환자\n는 이 약을 복용하지 마십시오.'
+# 줄바꿈 하나는 앞이 문장 끝 꼴(…다/…오/…요 등, 마침표가 없어도)이면 문장 경계로 두고, 아니면 이어 붙인다.
+# 빈 줄(줄바꿈 두 개 이상)은 항상 문장 경계다.
+_MID_NEWLINE = re.compile(r"(?<=[^\s다오요것니음함임됨.)\]:])\n(?!\n)")
+
+
+def join_broken_lines(text: str) -> str:
+    text = re.sub(r"[ \t\u00a0]+\n", "\n", text)   # 줄 끝 공백 제거
+    return _MID_NEWLINE.sub("", text)
+
+
 def split_sentences(text: str) -> list[str]:
     """줄바꿈과 문장 끝 꼴 마침표 뒤에서 자른다. (0.5 같은 숫자 마침표는 자르지 않음)"""
     out = []
-    for line in strip_html(text).split("\n"):
+    for line in join_broken_lines(strip_html(text)).split("\n"):
         for s in _SENT_END.split(line):
             s = re.sub(r"\s+", " ", s).strip()
             if s:

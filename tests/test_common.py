@@ -54,6 +54,23 @@ class SplitSentencesTest(unittest.TestCase):
             "사용잔액은 버리십시오.",
         ])
 
+    def test_newline_in_middle_of_sentence_is_joined(self):
+        # 원본(엘큐정): '…있는 환자\n는 이 약을 복용하지 마십시오.' → 한 문장이어야 금지 규칙에 걸린다
+        t = "이 약에 과민증, 유전적인 문제가 있는 환자\n는 이 약을 복용하지 마십시오.\n\n이 약을 복용하기 전에 임부는 상의하십시오."
+        self.assertEqual(split_sentences(t), [
+            "이 약에 과민증, 유전적인 문제가 있는 환자는 이 약을 복용하지 마십시오.",
+            "이 약을 복용하기 전에 임부는 상의하십시오.",
+        ])
+        t = "알레르기 반응 경험자\n, 중증의 간 환자는 이 약을 복용하지 마십시오."
+        self.assertEqual(split_sentences(t), ["알레르기 반응 경험자, 중증의 간 환자는 이 약을 복용하지 마십시오."])
+
+    def test_newline_after_sentence_end_without_period_splits(self):
+        t = "의사 또는 약사와 상의하십시오\n3~4개월 사용하여도 증상이 좋아지지 않으면 중지하십시오."
+        self.assertEqual(split_sentences(t), [
+            "의사 또는 약사와 상의하십시오",
+            "3~4개월 사용하여도 증상이 좋아지지 않으면 중지하십시오.",
+        ])
+
     def test_no_split_before_closing_paren(self):
         t = "기침(의사와 상의할 것.), 알레르기 체질은 상의하십시오."
         self.assertEqual(split_sentences(t), [t])
