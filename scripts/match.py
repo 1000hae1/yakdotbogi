@@ -69,15 +69,16 @@ def nospace(s: str) -> str:
 
 
 def build_disease_patterns(diseases: list[dict], aliases: list[dict]) -> dict[str, list[tuple]]:
-    """띄어쓰기 뺀 찾을 문자열 → [(disease_id, source, 표시용 term, 강제 match_type)]
-    source: name | alias.  강제 match_type이 있으면 exact 대신 그 값을 쓴다 (예: 루푸스 단독 → contains)"""
+    """띄어쓰기 뺀 찾을 문자열 → [(disease_id, source, 표시용 term, 강제 match_type, 문구)]
+    source: name | alias.  강제 match_type이 있으면 exact 대신 그 값을 쓴다 (예: 루푸스 단독 → contains)
+    문구(message)가 있으면 화면에서 match_type 기본 문구 대신 쓴다 (예: 유당 관련 경고)"""
     pats: dict[str, list[tuple]] = defaultdict(list)
     for d in diseases:
         for f in name_forms(d["name_ko"]):
-            pats[nospace(f)].append((d["id"], "name", f, None))
+            pats[nospace(f)].append((d["id"], "name", f, None, None))
     for a in aliases:
         for did in a["diseases"]:
-            pats[nospace(a["term"])].append((did, "alias", a["term"], a.get("match_type")))
+            pats[nospace(a["term"])].append((did, "alias", a["term"], a.get("match_type"), a.get("message")))
     return pats
 
 
@@ -97,8 +98,10 @@ def find_all(text: str, term: str):
 
 
 def keep_longest(spans: list[dict]) -> list[dict]:
-    """같은 대상에서 겹치는 매치는 긴 것만 (예: '신장 질환'과 '신장질환' 같은 중복)"""
-    spans = sorted(spans, key=lambda h: (h["start"], -(h["end"] - h["start"])))
+    """같은 대상에서 겹치는 매치는 긴 것만 (예: '신장 질환'과 '신장질환' 같은 중복)
+    길이가 같으면 exact를 남긴다 (예: '지중해빈혈증' = alias exact vs '지중해빈혈' contains)"""
+    spans = sorted(spans, key=lambda h: (h["start"], -(h["end"] - h["start"]),
+                                         h.get("match_type") != "exact"))
     out = []
     for h in spans:
         if out and h["start"] < out[-1]["end"]:
@@ -133,11 +136,13 @@ def main() -> None:
                 for term in terms_here:
                     for s, e in find_all_nospace(sent, term):
                         mtype, hs, he = classify_disease_hit(sent, s, e)
-                        for did, source, shown, forced in d_pats[term]:
+                        for did, source, shown, forced, msg in d_pats[term]:
                             mt = forced if (forced and mtype == "exact") else mtype
-                            d_hits.append({"disease_id": did, "term": shown, "source": source,
-                                           "match_type": mt, "level": LEVEL[mt],
-                                           "start": hs, "end": he})
+                            hit = {"disease_id": did, "term": shown, "source": source,
+                                   "match_type": mt, "level": LEVEL[mt], "start": hs, "end": he}
+                            if msg and mt == forced:
+                                hit["message"] = msg
+                            d_hits.append(hit)
                 # 같은 질환이 겹치는 위치에서 여러 번 걸리면 긴 것 하나만 (예: 이름과 alias '루푸스')
                 by_d = defaultdict(list)
                 for h in d_hits:

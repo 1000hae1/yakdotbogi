@@ -1,5 +1,5 @@
 {
- "_note": "사람이 검수한 철자·띄어쓰기 변형만 넣는다. 후보: scripts/alias_candidates.py → data/cache/alias_candidates.json. 검수 기록: docs/alias_review.md. term은 띄어쓰기 무시하고 찾고, diseases는 질환명(띄어쓰기 제외)에 target이 들어간 질환 전부. match_type이 있으면 exact 대신 그 값으로 표시.",
+ "_note": "사람이 검수한 철자·띄어쓰기 변형만 넣는다. 후보: scripts/alias_candidates.py → data/cache/alias_candidates.json. 검수 기록: docs/alias_review.md. term은 띄어쓰기 무시하고 찾고, diseases는 질환명(띄어쓰기 제외)에 target이 들어간 질환 전부. match_type이 있으면 exact 대신 그 값으로 표시. message가 있으면 화면에서 기본 문구 대신 그 문구를 쓴다.",
  "aliases": [
   {
    "term": "전신홍반루프스",
@@ -54,7 +54,9 @@
    "diseases": [
     "m0255"
    ],
-   "reason": "유당=젖당, 같은 말"
+   "reason": "유당=젖당. 단, 설명서의 'Lapp 유당분해효소 결핍증'은 선천성 젖당분해효소결핍과 같은 질환명이 아니고, 정제 1,133개에 나와 🔴로 하면 진짜 🔴가 묻혀서 🟠 고정",
+   "match_type": "contains",
+   "message": "약에 든 유당(젖당) 관련 경고예요. 원문을 확인하세요"
   },
   {
    "term": "루푸스",
@@ -74,6 +76,36 @@
    ],
    "match_type": "contains",
    "reason": "질환명 일부만 나온 표현이라 🔴 대신 🟠(contains)로만 표시"
+  },
+  {
+   "term": "지중해빈혈",
+   "target": "지중해빈혈",
+   "diseases": [
+    "m0014",
+    "m0015",
+    "m0016",
+    "m0017",
+    "m0018",
+    "m0020",
+    "m0021"
+   ],
+   "reason": "목록에 정확히 '지중해빈혈'인 질환명이 없어, 설명서의 '지중해(  )빈혈'이 안 잡히던 것을 해결. 철분제 금지 문장"
+  },
+  {
+   "term": "전신홍반루푸스",
+   "target": "전신홍반루푸스",
+   "diseases": [
+    "m0561",
+    "m0564",
+    "m0565",
+    "m0566",
+    "m0567",
+    "m0568",
+    "m0569",
+    "m0570",
+    "m0571"
+   ],
+   "reason": "바른 철자가 '루푸스' alias로만 걸려 🟠가 되고 오타(루프스)는 🔴가 되던 역전을 해결"
   }
  ]
 }
