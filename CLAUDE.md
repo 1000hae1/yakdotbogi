@@ -1,0 +1,81 @@
+# 약돋보기 (yakdotbogi)
+
+산정특례 환자가 내 질환과 몸 상태를 고르면, 일반의약품 설명서 속 주의 문장에
+밑줄을 쳐서 원문 그대로 보여 주는 검색 도구. (MVP, 3시간)
+
+## 실행 환경
+- 맥(애플 실리콘), conda 환경 `yakdotbogi` (Python 3.11)
+- `python3`는 시스템 3.9를 가리키므로 쓰지 말 것. 반드시 `python`, `python -m pip` 사용
+- 로컬 AI: Ollama, 모델 `qwen3.5:2b` (http://localhost:11434)
+
+## 구조: 서버 없는 정적 사이트
+```
+yakdotbogi/
+├── .env              # DATA_GO_KR_KEY (Decoding 키). 절대 커밋 금지
+├── .gitignore        # .env, data/cache/ 포함
+├── CLAUDE.md
+├── data/
+│   ├── raw/          # 희귀질환 대상질환 목록 원본
+│   ├── cache/        # API 수집 결과 (커밋 안 함)
+│   └── conditions.json   # 몸 상태 9개 + 표현 사전
+├── scripts/          # 내 PC에서만 실행
+│   ├── collect.py    # e약은요 전체 수집 → SQLite
+│   ├── diseases.py   # 희귀질환 목록 → diseases.json
+│   ├── match.py      # 문장 분리 + 질환명/상태 매칭 + 금지/상의 분류
+│   ├── summarize.py  # 걸린 문장만 Ollama로 한 줄 요약
+│   └── build.py      # site/data.json 생성
+└── site/             # GitHub Pages로 배포
+    ├── index.html
+    ├── app.js
+    ├── style.css
+    └── data.json
+```
+
+## 데이터
+- e약은요 API: `http://apis.data.go.kr/1471000/DrbEasyDrugInfoService/getDrbEasyDrugList`
+  - 파라미터: serviceKey, pageNo, numOfRows(최대 100), type=json
+  - 사용할 필드: itemSeq, itemName, entpName, atpnWarnQesitm(경고), atpnQesitm(주의사항)
+  - intrcQesitm(상호작용), seQesitm(부작용)은 매칭에 쓰지 않는다
+  - 호출 사이 짧게 쉬고, 실패 시 재시도. 수집 결과는 data/cache/에 저장해 재실행 시 재사용
+- 희귀질환 목록: KCD코드, 국문/영문 질환명, 산정특례코드(V코드). 화면에 "2026년 목록 기준" 표시
+
+## 매칭 규칙
+- 경고·주의사항 칸만 문장 단위로 나눠서 검사
+- 🔴 선택한 질환명(국문)이 문장에 있음
+- 🟠 체크한 상태의 terms 중 하나가 있고 exclude에 걸리지 않음
+- ⚪ 언급 없음
+- 금지/상의 분류는 conditions.json의 severity_rules 규칙 먼저. 규칙에 안 걸린 문장만 AI 분류
+- 걸린 단어는 화면에서 강조 표시
+
+## AI 사용 규칙
+- AI는 걸린 문장의 "쉬운 말 한 줄 요약"과 "규칙에 안 걸린 문장의 금지/상의/무관 분류"만 한다
+- 요약은 scripts/summarize.py에서 미리 생성해 data.json에 넣는다. 웹에서는 AI를 호출하지 않는다
+- 출력은 JSON 형식으로 강제하고, 파싱 실패 시 1회 재시도 후 요약 없이 원문만 둔다
+- 화면에서 요약 옆에 "AI 요약 · 원문을 꼭 확인하세요" 표시
+
+## 화면 (index.html 한 장)
+1. 산정특례 질환 선택: V코드/질환명/KCD코드 자동완성, 여러 개 선택 가능
+2. 상태 체크박스 9개 (conditions.json에서 읽음)
+3. 약 이름 검색 또는 "주의할 약 전체 보기"
+4. 결과: 약 이름, 업체명, 🔴/🟠/⚪, 원문 문장(강조), AI 요약
+5. 결과 아래 "약사에게 보여 줄 질문 카드" (템플릿으로 생성, AI 사용 안 함):
+   "저는 [질환명] (산정특례 [V코드]) 환자입니다. [약 이름]을 복용하려고 하는데,
+    제 질환이나 복용 중인 약과 문제가 없을까요?"
+6. 하단 고정 문구: "이 서비스는 의료 판단을 대신하지 않습니다. 복용 전 의사·약사와 상담하세요."
+
+## 절대 하지 말 것
+- "안전", "괜찮음", 초록색, ✅ 표시 사용 금지. ⚪ 문구는
+  "설명서에 언급이 없어요. 안전하다는 뜻은 아니에요. 의사·약사에게 확인하세요."
+- API 키를 site/ 안의 어떤 파일에도 넣지 않는다
+- 사용자가 고른 값을 URL 쿼리(?)에 넣지 않는다 (필요하면 # 뒤에)
+- 분석 도구(Google Analytics 등), 외부 CDN, 외부 폰트 사용 금지. 모든 파일은 저장소 안에
+- 선택값을 localStorage에 자동 저장하지 않는다
+- 사용자 입력을 어떤 외부 서버나 AI로도 보내지 않는다
+
+## 스택
+- scripts: Python, requests, python-dotenv, sqlite3(표준)
+- site: Vanilla JS, HTML, CSS (프레임워크·빌드 도구 없음)
+
+## 진행 방식
+한 단계 끝날 때마다 멈추고 결과를 보여 준 뒤 확인받기:
+collect → diseases → match → summarize → build → 화면
