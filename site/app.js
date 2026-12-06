@@ -13,11 +13,13 @@ const MSG = {
   severity: {
     forbid: "이 약을 쓰지 말라고 되어 있어요. 의사·약사에게 확인하세요",
     consult: "복용 전에 의사·약사와 상의하세요",
-    // AI 분류 전: 사람 검수 결과가 나오면 교체
+    // 사람 분류 전 (docs/manual_labels.csv 분류 칸이 빈 문장)
     unknown: "설명서에 언급이 있어요. 원문을 확인하세요",
+    // 사람이 '무관'으로 분류한 문장
+    unrelated: "설명서에 언급이 있어요. 원문을 확인하세요",
     forbid_or_consult: "원문이 잘려 있어요. 먹지 말라는 내용일 수도 있어요. 아래 링크에서 전체 설명서를 확인하세요.",
   },
-  tag: { forbid: "금지", consult: "상의", unknown: "확인 필요", forbid_or_consult: "원문 잘림" },
+  tag: { forbid: "금지", consult: "상의", unknown: "확인 필요", unrelated: "참고", forbid_or_consult: "원문 잘림" },
   match: {
     contains: "관련 표현이 있어요",
     treatment: "이 질환 치료제와 관련된 주의예요",
@@ -25,7 +27,7 @@ const MSG = {
   },
   auto: "자동 요약 · 원문을 꼭 확인하세요",
 };
-const SV_RANK = { forbid_or_consult: 0, forbid: 0, consult: 1, unknown: 2 };
+const SV_RANK = { forbid_or_consult: 0, forbid: 0, consult: 1, unknown: 2, unrelated: 3 };
 const LV_RANK = { red: 0, orange: 1, white: 2, none: 3 };
 
 // ---- 상태 ----

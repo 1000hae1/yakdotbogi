@@ -6,10 +6,13 @@
 - 수집이 덜 된 상태(빠진 페이지, 건수 불일치)면 만들지 않고 멈춘다.
 - 사용자에게 필요한 필드만 넣는다. API 키·원본 전체 글은 넣지 않는다.
 - 같은 문장이 여러 약에 반복되므로 문장 글은 texts 표에 한 번만 넣고 번호로 가리킨다.
-- AI 분류가 아직 없는 문장(severity=None)은 "unknown"으로 둔다.
-  화면 문구: "설명서에 언급이 있어요. 원문을 확인하세요" (사람 검수 결과가 나오면 교체)
+- 규칙에 안 걸린 문장(severity=None)은 사람이 분류한 docs/manual_labels.csv의 '분류' 칸을 쓴다.
+    금지 → forbid / 상의 → consult / 무관 → unrelated / 빈칸 → unknown ("확인 필요")
+  AI 결과는 쓰지 않는다.
+  - 경고 칸(atpnWarnQesitm) 문장은 무관이 될 수 없다: 사람 분류가 무관이어도 상의로 올린다.
 """
 
+import csv
 import json
 import math
 import sys
@@ -18,6 +21,8 @@ from common import CONDITIONS_PATH, DISEASES_PATH, ROOT, load_drugs, load_json
 
 PAGE_DIR = ROOT / "data" / "cache" / "pages"
 MATCHES = ROOT / "data" / "cache" / "matches.json"
+MANUAL = ROOT / "docs" / "manual_labels.csv"
+LABEL_TO_SV = {"금지": "forbid", "상의": "consult", "무관": "unrelated"}
 OUT = ROOT / "site" / "data.json"
 NUM_OF_ROWS = 100
 NEDRUG_URL = "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={itemSeq}"
@@ -58,6 +63,26 @@ def check_collection() -> int:
     return total
 
 
+def load_manual_labels() -> dict[str, str]:
+    """문장 → severity. 분류가 빈 행은 넣지 않는다. 금지/상의/무관 밖의 값이 있으면 멈춘다."""
+    if not MANUAL.exists():
+        print(f"  {MANUAL.relative_to(ROOT)} 없음: 규칙 미분류 문장은 모두 '확인 필요'")
+        return {}
+    out, bad = {}, []
+    with MANUAL.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            label = (row.get("분류") or "").strip()
+            if not label:
+                continue
+            if label not in LABEL_TO_SV:
+                bad.append(f"id {row.get('id')}: {label!r}")
+                continue
+            out[row["문장"]] = LABEL_TO_SV[label]
+    if bad:
+        fail(f"manual_labels.csv 분류 칸에 금지/상의/무관 밖의 값: {', '.join(bad)}")
+    return out
+
+
 def main() -> None:
     check_collection()
     if not MATCHES.exists():
@@ -70,10 +95,13 @@ def main() -> None:
 
     diseases = load_json(DISEASES_PATH)
     conds = load_json(CONDITIONS_PATH)
+    manual = load_manual_labels()
+    used_manual = set()
+    warn_raised = set()   # 경고 칸이라 무관 → 상의로 올린 문장
 
     texts, text_idx = [], {}
     drugs_out = []
-    n_unknown = 0
+    n_sv = {}
     for m in matches:
         sents = []
         for s in m["sentences"]:
@@ -81,8 +109,17 @@ def main() -> None:
             if t not in text_idx:
                 text_idx[t] = len(texts)
                 texts.append(t)
-            sv = s["severity"] if s["severity"] in SEVERITIES else "unknown"
-            n_unknown += sv == "unknown"
+            if s["severity"] in SEVERITIES:
+                sv = s["severity"]                      # 규칙 또는 원문 잘림
+            elif t in manual:
+                sv = manual[t]                          # 사람 분류
+                used_manual.add(t)
+                if sv == "unrelated" and s["section"] == "경고":
+                    sv = "consult"                      # 경고 칸은 무관이 될 수 없음
+                    warn_raised.add(t)
+            else:
+                sv = "unknown"                          # 분류 전: "확인 필요"
+            n_sv[sv] = n_sv.get(sv, 0) + 1
             rec = {
                 "t": text_idx[t],
                 "sec": s["section"],
@@ -123,7 +160,13 @@ def main() -> None:
     gz = len(gzip.compress(raw.encode("utf-8")))
     print(f"{OUT.relative_to(ROOT)}: {size / 1024 / 1024:.2f} MB (gzip {gz / 1024:.0f} KB)")
     print(f"  약 {len(drugs_out)}개, 문장 {sum(len(d['s']) for d in drugs_out)}개 (서로 다른 글 {len(texts)}개)")
-    print(f"  질환 {len(out['diseases'])}개, 상태 {len(out['conditions'])}개, AI 분류 대기(unknown) {n_unknown}문장")
+    print(f"  질환 {len(out['diseases'])}개, 상태 {len(out['conditions'])}개")
+    print(f"  문장 분류: {n_sv}")
+    print(f"  사람 분류 적용: 서로 다른 문장 {len(used_manual)}개 / manual_labels에 분류된 {len(manual)}개")
+    print(f"  경고 칸이라 무관 → 상의로 올린 문장: {len(warn_raised)}개")
+    stale = len(manual) - len(used_manual)
+    if stale:
+        print(f"  [주의] 분류는 있는데 지금 데이터에 규칙 미분류로 없는 문장 {stale}개 (문장이 바뀌었거나 규칙에 걸림)")
 
 
 if __name__ == "__main__":

@@ -69,6 +69,14 @@ yakdotbogi/
 - ❔ 정보 없음: 경고·주의사항 칸이 둘 다 비어 있는 약. ⚪와 반드시 구분한다
 - 금지/상의 분류는 conditions.json의 severity_rules 규칙 먼저. 규칙에 안 걸린 문장은 사람이 분류한
   docs/manual_labels.csv 값을 쓴다 (AI 결과를 서비스에 직접 쓰지 않음)
+  - manual_labels의 무관 → severity "unrelated", 화면 문구 "설명서에 언급이 있어요. 원문을 확인하세요"
+  - 분류가 빈 문장은 "unknown"(확인 필요)
+  - 사람 분류 기준 (docs/ai_eval.md 채점 기준과 같음)
+    - 금지: 먹거나 쓰면 안 된다고 적힘 / 상의: 먹기 전·중에 상의하거나 주의하라고 적힘 /
+      무관: 먹을지 말지 판단과 직접 관련 없는 참고 정보. 애매하면 무관 < 상의 < 금지
+    - 경고 칸(atpnWarnQesitm) 문장은 무관이 될 수 없다. 사람 분류가 무관이면 build.py가 상의로 올린다
+    - 요검사 방해 문장("…요검사 시 혈당의 검출을 방해할 수 있습니다")은 무관으로 통일
+    - manual_labels.csv의 '문장' 칸은 고치지 않는다 (문장 글이 그대로 같아야 분류가 적용됨)
 - 걸린 단어는 화면에서 강조 표시
 - 원본에서 잘린 문장(괄호가 열린 채 끝남, docs/data_issues.md)은 truncated: true,
   severity "forbid_or_consult"로 고정하고 AI 분류 대상에서 뺀다
@@ -97,7 +105,7 @@ yakdotbogi/
 3. AI(qwen3.5:4b)는 **새 문장이 생겼을 때 1차 분류하는 보조**로만 쓴다
    - 데이터를 다시 수집해 manual_labels.csv에 없는 문장이 생기면 summarize.py가 4b로 1차 분류해
      후보로 내놓고, 사람이 확인한 뒤에만 manual_labels.csv에 넣는다. AI 결과를 그대로 서비스에 쓰지 않는다
-   - 근거: 50문장 채점에서 4b 전체 정확도 60%, 금지 문장을 금지로 맞힌 비율 87% (2b는 40%, 35%). docs/ai_eval.md
+   - 근거: 50문장 채점(3차)에서 4b 전체 정확도 68%, 금지 문장을 금지로 맞힌 비율 87% (2b는 48%, 35%). docs/ai_eval.md
 - AI는 요약·문장 생성을 하지 않는다 (docs/ai_test.md). 웹에서는 AI를 호출하지 않는다
 - Ollama 호출은 `"think": false`, 출력은 JSON 형식으로 강제
 - 파싱 실패 시 1회 재시도, 그래도 실패하면 "분류 실패"로 두고 사람이 분류
