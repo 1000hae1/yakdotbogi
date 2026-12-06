@@ -86,7 +86,7 @@ yakdotbogi/
 - 사용자 입력을 어떤 외부 서버나 AI로도 보내지 않는다
 
 ## 스택
-- scripts: Python, requests, python-dotenv, sqlite3(표준)
+- scripts: Python, requests, python-dotenv, openpyxl, sqlite3(표준)
 - site: Vanilla JS, HTML, CSS (프레임워크·빌드 도구 없음)
 
 ## 진행 방식
